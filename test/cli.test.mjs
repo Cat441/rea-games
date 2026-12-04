@@ -12,14 +12,17 @@ const env = { ...process.env, NO_COLOR: "1" };
 delete env.FORCE_COLOR;
 const run = (...args) => spawnSync(process.execPath, [path.join(root, "bin", "rea-games.mjs"), ...args], { encoding: "utf8", env });
 
+// The trace of CASE below, embedded in the test port: verify no longer sends
+// the recorded trace to ports, so a test port that needs it must know it.
+const CASE_TRACE = [{ s: 0 }, { s: 1 }];
 const ECHO_PORT = `let s = "";
 process.stdin.on("data", (d) => (s += d));
 process.stdin.on("end", () => {
   const c = JSON.parse(s);
-  process.stdout.write(JSON.stringify({ trace: c.trace, tapeUsed: c.tape.length }));
+  process.stdout.write(JSON.stringify({ trace: ${JSON.stringify(CASE_TRACE)}, tapeUsed: c.tape.length }));
 });
 `;
-const CASE = JSON.stringify({ inputs: [0], tape: [], trace: [{ s: 0 }, { s: 1 }] });
+const CASE = JSON.stringify({ inputs: [0], tape: [], trace: CASE_TRACE });
 const STUB_RECORD = `export function record() { return { cases: 0 }; }\n`;
 const gzipped = (text) => zlib.gzipSync(text);
 

@@ -9,12 +9,16 @@ import { verifyGames, summaryLines, crashReason, loadGame } from "../lib/verify.
 delete process.env.FORCE_COLOR;
 process.env.NO_COLOR = "1";
 
-// A port that answers every case with the recorded trace.
+// The trace of the case made by makeRoot(). A port must never receive it from
+// verify; a test port that needs to answer with it embeds it in its own source.
+const RECORDED_TRACE = [{ s: 0 }, { s: 1 }];
+
+// A port that answers every case with the trace it was built to play.
 const ECHO_PORT = `let s = "";
 process.stdin.on("data", (d) => (s += d));
 process.stdin.on("end", () => {
   const c = JSON.parse(s);
-  process.stdout.write(JSON.stringify({ trace: c.trace, tapeUsed: c.tape.length }));
+  process.stdout.write(JSON.stringify({ trace: ${JSON.stringify(RECORDED_TRACE)}, tapeUsed: c.tape.length }));
 });
 `;
 
@@ -427,12 +431,35 @@ test("a .json.gz that is not gzip names its file and the other cases still run",
   }
 });
 
+test("verify does not give the port the trace it is checked against (issue #243)", () => {
+  // An echo port used to pass every case because verify sent the whole case,
+  // trace included. It must now fail because the port never sees a trace.
+  const echo = `let s = "";
+process.stdin.on("data", (d) => (s += d));
+process.stdin.on("end", () => {
+  const c = JSON.parse(s);
+  process.stdout.write(JSON.stringify({ trace: c.trace, tapeUsed: c.tape.length }));
+});
+`;
+  const root = makeRoot({ a: { web: { cmd: ["node", "echo.mjs"] } } });
+  try {
+    fs.writeFileSync(path.join(root, "games", "a", "echo.mjs"), echo);
+    const [r] = verifyGames(root, ["a"], null, quiet);
+    assert.deepEqual([r.cases, r.passed], [1, 0]);
+    assert.deepEqual(r.failures, [
+      { file: "one.json", problem: 'port output has no "trace" array' },
+    ]);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 // A port that answers like ECHO_PORT, after `change` has had its way with the answer.
 const portThat = (change) => `let s = "";
 process.stdin.on("data", (d) => (s += d));
 process.stdin.on("end", () => {
   const c = JSON.parse(s);
-  const out = { trace: c.trace, tapeUsed: c.tape.length };
+  const out = { trace: ${JSON.stringify(RECORDED_TRACE)}, tapeUsed: c.tape.length };
   (${change})(out);
   process.stdout.write(JSON.stringify(out));
 });
@@ -462,7 +489,7 @@ test("verify names where the trace differs and how many random numbers a port us
 test("a port may print its result as pretty-printed JSON, after a banner or not (issue #199)", () => {
   const answer = (before, indent) =>
     `let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => { const c = JSON.parse(s); ` +
-    `process.stdout.write(${JSON.stringify(before)} + JSON.stringify({ trace: c.trace, tapeUsed: c.tape.length }, null, ${indent}) + "\\n"); });\n`;
+    `process.stdout.write(${JSON.stringify(before)} + JSON.stringify({ trace: ${JSON.stringify(RECORDED_TRACE)}, tapeUsed: c.tape.length }, null, ${indent}) + "\\n"); });\n`;
   const ports = {
     pretty: answer("", 2),
     banner: answer("Godot Engine v4.4.1.stable\n", 0),

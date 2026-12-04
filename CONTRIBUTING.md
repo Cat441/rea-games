@@ -21,7 +21,7 @@ Work in this order. Each step names the file you touch and the command to run. T
 
 ### `game.json` port keys
 
-Each entry under `ports` is keyed by engine name. `cmd` is the command `verify` runs (stdin: one case, stdout: `{trace, tapeUsed}`); `play` is the web page `bundle` turns into `docs/play/<game>.html`; `build` is run first by `lib/verify.mjs` when present, before any case is replayed.
+Each entry under `ports` is keyed by engine name. `cmd` is the command `verify` runs (stdin: one case without its recorded `trace`, stdout: `{trace, tapeUsed}`); `play` is the web page `bundle` turns into `docs/play/<game>.html`; `build` is run first by `lib/verify.mjs` when present, before any case is replayed. A port must play the case; it never receives the trace it is checked against.
 
 A Node port needs no build step (`games/2048/game.json`, `web`):
 
@@ -50,7 +50,7 @@ A port that needs a build step (`games/2048/game.json`, `bevy`):
 
 ## Add an engine port
 
-A port is any program that reads a case on stdin and prints `{trace, tapeUsed}` (see `games/2048/ports/godot/runner.gd`, `games/2048/ports/bevy/runner/src/main.rs` and `games/2048/ports/unity/runner/Program.cs`). Add it to the game's `game.json`. It counts as verified only when `verify` passes it.
+A port is any program that reads a case without `trace` on stdin and prints `{trace, tapeUsed}` (see `games/2048/ports/godot/runner.gd`, `games/2048/ports/bevy/runner/src/main.rs` and `games/2048/ports/unity/runner/Program.cs`). Add it to the game's `game.json`. It counts as verified only when `verify` passes it.
 Write the port from the game's `GAME.md`; the format is documented in [`docs/game-md.md`](docs/game-md.md).
 
 ## Rules

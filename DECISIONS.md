@@ -23,7 +23,7 @@ The recorder tells the callers apart (by stack) and gives the cosmetic ones a se
 have to copy drawing code to stay in step. Each game's `GAME.md` says what was split and shows the trace does not change
 when the cosmetic stream does.
 
-**Runner protocol: JSON in, JSON out.** A port is any program that reads a case on stdin and prints `{trace, tapeUsed}`.
+**Runner protocol: JSON in, JSON out.** A port is any program that reads a case without its recorded `trace` on stdin and prints `{trace, tapeUsed}`. `verify` keeps the trace for the comparison, so a port cannot echo it back and pass.
 That makes Rust, GDScript run headless, C# and a browser port all checkable by the same code.
 
 **Node for the tool, no dependencies.** The CLI and recorders are plain Node 22 with no npm packages (Playwright is used

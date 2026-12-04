@@ -87,11 +87,44 @@ func section(text: String, key: String, stop: String) -> String:
 	var b := text.find(stop, a)
 	return text.substr(a, (b if b >= 0 else text.length()) - a)
 
+# The case no longer contains "trace", so the inputs array has no ], "trace"
+# marker to stop at. Find its matching closing bracket instead, ignoring
+# brackets inside strings and nested arrays.
+func array_field(text: String, key: String) -> String:
+	var a := text.find(key)
+	if a < 0:
+		return ""
+	a += key.length()
+	var depth := 1
+	var i := a
+	var quoted := false
+	var escaped := false
+	while i < text.length():
+		var ch := text.substr(i, 1)
+		if quoted:
+			if escaped:
+				escaped = false
+			elif ch == "\\":
+				escaped = true
+			elif ch == "\"":
+				quoted = false
+		else:
+			if ch == "\"":
+				quoted = true
+			elif ch == "[":
+				depth += 1
+			elif ch == "]":
+				depth -= 1
+				if depth == 0:
+					return text.substr(a, i - a)
+		i += 1
+	return ""
+
 func _init() -> void:
 	var text := OS.read_string_from_stdin(1 << 25)
 	var clock0_s := section(text, "\"clock0\":", ",")
 	var tape_s := section(text, "\"tape\":[", "]")
-	var inputs_s := section(text, "\"inputs\":[", "],\"trace\"")
+	var inputs_s := array_field(text, "\"inputs\":[")
 	if clock0_s == "" or text.find("\"inputs\":[") < 0:
 		printerr("runner: no case on stdin")
 		quit(1) # a script error would leave the engine running forever
