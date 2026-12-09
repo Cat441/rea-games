@@ -210,4 +210,13 @@ for (const [name, load] of Object.entries(pages)) {
     p.padTap("Space", 0); // Enter on the focused button, or a screen reader: a click with no pointer
     assert.equal(p.msgOff(), true);
   });
+
+  test(`${name}: pause message names both Space and the on-screen pause button`, () => {
+    const p = openPage(load());
+    p.press(" ");
+    p.press("ArrowDown");
+    p.press(" ");
+    assert.equal(p.text("msgtitle"), "Paused");
+    assert.equal(p.text("msgsub"), "Press Space (or \u275a\u275a) to go on.");
+  });
 }
