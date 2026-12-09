@@ -33,7 +33,13 @@ function openPage(html) {
   // the touch pad's buttons, each keeping its own listeners
   const buttons = ["left", "right", "up", "space", "p"].map((key) => {
     const on = {};
-    return { dataset: { key }, on, addEventListener: (type, fn) => { (on[type] ??= []).push(fn); } };
+    const attrs = { "aria-pressed": "false" };
+    return {
+      dataset: { key }, on,
+      addEventListener: (type, fn) => { (on[type] ??= []).push(fn); },
+      getAttribute: (name) => attrs[name] ?? null,
+      setAttribute: (name, value) => { attrs[name] = String(value); },
+    };
   });
   let frame = null, now = 0;
   const document = {
@@ -63,7 +69,7 @@ function openPage(html) {
     for (const fn of buttons.find((b) => b.dataset.key === key).on[type] ?? []) fn({ pointerId: 1, detail: 1, preventDefault() {}, ...e });
   };
   tick();
-  return { send, button, tick, game: seen.game, title: () => el("msgtitle").textContent, live: () => el("live").textContent, shown: () => !el("msg").classList.contains("off") };
+  return { send, button, tick, game: seen.game, pressed: (key) => buttons.find((b) => b.dataset.key === key).getAttribute("aria-pressed"), title: () => el("msgtitle").textContent, live: () => el("live").textContent, shown: () => !el("msg").classList.contains("off") };
 }
 
 for (const [name, read] of Object.entries(pages)) {
@@ -177,5 +183,20 @@ for (const [name, read] of Object.entries(pages)) {
     page.tick();
     assert.equal(page.shown(), true);
     assert.equal(page.title(), "Rocks");
+  });
+
+  test(`${name}: the pause button tracks paused state in aria-pressed`, () => {
+    const html = read();
+    assert.match(html, /<button[^>]*data-key="p"[^>]*aria-pressed="false"/);
+    const page = openPage(html);
+    assert.equal(page.pressed("p"), "false");
+    page.send("keydown", " "); page.tick(); page.send("keyup", " ");
+    for (let i = 0; i < 5; i++) page.tick();
+    assert.equal(page.pressed("p"), "false");
+    page.send("keydown", "p"); page.send("keyup", "p"); page.tick();
+    assert.equal(page.title(), "Paused");
+    assert.equal(page.pressed("p"), "true");
+    page.send("keydown", "p"); page.send("keyup", "p"); page.tick();
+    assert.equal(page.pressed("p"), "false");
   });
 }
