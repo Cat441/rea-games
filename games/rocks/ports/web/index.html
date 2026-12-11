@@ -48,7 +48,7 @@
     <p id="live" class="sr-only" aria-live="polite" aria-atomic="true"></p>
     <div id="msg">
       <h2 id="msgtitle">Rocks</h2>
-      <p id="msgsub">Press Space to start.</p>
+      <p id="msgsub">Press Space (or Fire) to start.</p>
     </div>
   </div>
   <div id="pad">
@@ -182,7 +182,7 @@ import { Rocks, KEY, W, H } from "./rocks.mjs";
     if (title !== null) {
       set("msgtitle", title);
       set("msgsub", stopped ? "The ship was hit by two things in one frame, and the original game stops right there. Press P (or II) twice to go on."
-        : game.paused ? "Press P to go on." : st === "end_game" ? "Score " + game.score : "Press Space to start.");
+        : game.paused ? "Press P (or II) to go on." : st === "end_game" ? "Score " + game.score : "Press Space (or Fire) to start.");
     }
     const paused = String(Boolean(game.paused));
     if (pauseBtn && pauseBtn.getAttribute("aria-pressed") !== paused) pauseBtn.setAttribute("aria-pressed", paused);

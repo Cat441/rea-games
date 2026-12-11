@@ -254,4 +254,13 @@ for (const [name, load] of Object.entries(pages)) {
     assert.equal(p.msgOff(), true);
     assert.equal(p.pressed("Space"), "false");
   });
+
+  test(`${name}: pause message names both Space and the on-screen pause button`, () => {
+    const p = openPage(load());
+    p.press(" ");
+    p.press("ArrowDown");
+    p.press(" ");
+    assert.equal(p.text("msgtitle"), "Paused");
+    assert.equal(p.text("msgsub"), "Press Space (or \u275a\u275a) to go on.");
+  });
 }

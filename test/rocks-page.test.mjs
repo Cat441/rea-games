@@ -69,7 +69,7 @@ function openPage(html) {
     for (const fn of buttons.find((b) => b.dataset.key === key).on[type] ?? []) fn({ pointerId: 1, detail: 1, preventDefault() {}, ...e });
   };
   tick();
-  return { send, button, tick, game: seen.game, pressed: (key) => buttons.find((b) => b.dataset.key === key).getAttribute("aria-pressed"), title: () => el("msgtitle").textContent, live: () => el("live").textContent, shown: () => !el("msg").classList.contains("off") };
+  return { send, button, tick, game: seen.game, pressed: (key) => buttons.find((b) => b.dataset.key === key).getAttribute("aria-pressed"), title: () => el("msgtitle").textContent, sub: () => el("msgsub").textContent, live: () => el("live").textContent, shown: () => !el("msg").classList.contains("off") };
 }
 
 for (const [name, read] of Object.entries(pages)) {
@@ -198,5 +198,16 @@ for (const [name, read] of Object.entries(pages)) {
     assert.equal(page.pressed("p"), "true");
     page.send("keydown", "p"); page.send("keyup", "p"); page.tick();
     assert.equal(page.pressed("p"), "false");
+  });
+
+  test(`${name}: start and pause messages name both the key and the on-screen button`, () => {
+    const page = openPage(read());
+    page.tick();
+    assert.equal(page.sub(), "Press Space (or Fire) to start.");
+    page.send("keydown", " "); page.tick(); page.send("keyup", " ");
+    for (let i = 0; i < 5; i++) page.tick();
+    page.send("keydown", "p"); page.send("keyup", "p"); page.tick();
+    assert.equal(page.title(), "Paused");
+    assert.equal(page.sub(), "Press P (or II) to go on.");
   });
 }
