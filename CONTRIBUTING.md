@@ -16,7 +16,7 @@ Work in this order. Each step names the file you touch and the command to run. T
 8. Make the side-by-side GIF: copy `scripts/demo-blocks.mjs` to `scripts/demo-<game>.mjs`, adapt it to the new game, and run `node scripts/demo-<game>.mjs`. It renders the original next to the rebuild and writes `docs/assets/<game>.gif` (composed by `scripts/compose.py`).
 9. Bundle the play page: `node scripts/bundle.mjs` produces `docs/play/<game>.html` from the port's `play` page. Run `node scripts/bundle.mjs --check` to confirm nothing is stale.
 10. Add a card to `docs/index.html`: copy a shipped `<a class="game" ...>` card. It links to `play/<game>.html`, shows `assets/<game>.gif` with alt text, and carries the title, the `verify` numbers (`.proof`), the original repo and licence (`.orig`), and a "Play the rebuild" link (`.play`).
-11. Update `README.md`: add a row to "Play the rebuilds" (with the Play link to `https://erkamyaman.github.io/rea-games/play/<game>.html`), a row to "Engines" if the game adds a port, bump the `games-N` badge to the new count of directories under `games/`, and refresh the sample `verify all` output if it lists games.
+11. Update `README.md`: add a row to "Play the rebuilds" (with the Play link to `https://erkamyaman.github.io/rea-games/play/<game>.html`), a row to "Engines" if the game adds a port, bump the `games-N` badge to the new count of directories under `games/`, bump the `recorded inputs` badge (and its `alt` text) to the new total of recorded inputs in the play table, and refresh the sample `verify all` output if it lists games.
 12. Add the game's `verify` numbers to `docs/STATUS.md`: a row in the Verified table, or a per-game section like the one Blocks has where the table does not fit.
 
 ### `game.json` port keys

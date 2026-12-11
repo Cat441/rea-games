@@ -197,3 +197,26 @@ test("docs/index.html has exactly one h1 before the first h2", () => {
   const firstH2 = html.indexOf("<h2");
   assert.ok(firstH1 !== -1 && firstH2 !== -1 && firstH1 < firstH2, "h1 must appear before the first h2");
 });
+
+test("the README games and recorded-inputs badges match games/ and the play table", () => {
+  const { readme, rows } = playRows();
+  const gameDirs = fs.readdirSync(path.join(root, "games")).filter((g) => fs.existsSync(path.join(root, "games", g, "game.json")));
+  const tableRows = Object.values(rows);
+  assert.equal(tableRows.length, gameDirs.length, "play table row count should match games/");
+
+  const gamesBadge = readme.match(/badge\/games-(\d+)-[^"]*" alt="(\d+) games"/);
+  assert.ok(gamesBadge, "README is missing the games-N badge");
+  assert.equal(Number(gamesBadge[1]), gameDirs.length, "games badge count does not match games/");
+  assert.equal(Number(gamesBadge[2]), gameDirs.length, "games badge alt text does not match games/");
+
+  const totalInputs = tableRows.reduce((sum, { row }) => {
+    const m = row.match(/cases,\s*([\d,]+)\s+inputs/);
+    assert.ok(m, `play table row has no input count: ${row}`);
+    return sum + Number(m[1].replace(/,/g, ""));
+  }, 0);
+  const expectedFormatted = totalInputs.toLocaleString("en-US");
+  const inputsBadge = readme.match(/badge\/recorded%20inputs-([^-]+)-[^"]*" alt="([\d,]+) recorded inputs"/);
+  assert.ok(inputsBadge, "README is missing the recorded inputs badge");
+  assert.equal(decodeURIComponent(inputsBadge[1]), expectedFormatted, "recorded inputs badge does not match play table sum");
+  assert.equal(inputsBadge[2], expectedFormatted, "recorded inputs badge alt text does not match play table sum");
+});
