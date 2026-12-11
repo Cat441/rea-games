@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
 import { scaffold } from "../lib/scaffold.mjs";
 
 // An empty repo root, like makeRoot in test/verify.test.mjs.
@@ -56,6 +57,22 @@ test("writes a game.json whose name and web port point at files that exist", () 
     assert.equal(web.cmd[0], "node");
     assert.ok(fs.existsSync(path.join(dir, web.cmd[1])), `${web.cmd[1]} exists`);
     assert.ok(fs.existsSync(path.join(dir, web.play)), `${web.play} exists`);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("scaffolded run.mjs decodes multi-byte UTF-8 characters split across chunks", () => {
+  const root = makeRoot();
+  try {
+    const dir = scaffold(root, "demo");
+    const runner = path.join(dir, "ports/web/run.mjs");
+    fs.appendFileSync(runner, "\nconsole.error(JSON.stringify(c.name.slice(-3)));\n");
+    const prefix = '{"tape":[],"inputs":[],"name":"';
+    const input = prefix + "a".repeat(65535 - prefix.length) + 'ééé"}';
+    const r = spawnSync(process.execPath, [runner], { input, encoding: "utf8" });
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(r.stderr.trim(), '"ééé"');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
