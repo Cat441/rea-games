@@ -271,6 +271,27 @@ test("a game with no recorded cases fails and says to record", () => {
   }
 });
 
+test("a game with no recorded cases fails before running build", () => {
+  const marker = path.join(os.tmpdir(), `rea-games-build-marker-${process.pid}-${Date.now()}`);
+  const root = makeRoot({
+    a: {
+      web: {
+        build: ["node", "-e", `require('fs').writeFileSync(${JSON.stringify(marker)}, 'built')`],
+        cmd: ["node", "-e", ""],
+      },
+    },
+  });
+  fs.rmSync(path.join(root, "games", "a", "cases", "one.json"));
+  try {
+    const [r] = verifyGames(root, ["a"], null, quiet);
+    assert.equal(r.error, "no recorded cases in games/a/cases; run: rea-games record a");
+    assert.equal(fs.existsSync(marker), false);
+  } finally {
+    fs.rmSync(marker, { force: true });
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("a missing port command is named once, not once per case", () => {
   const missing = { cmd: ["rea-games-no-such-command"] };
   const root = makeRoot({ a: { missing } });
