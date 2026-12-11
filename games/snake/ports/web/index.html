@@ -65,7 +65,7 @@
   <div id="pad" aria-label="On-screen controls">
     <button type="button" data-key="ArrowUp" style="grid-area:1/2" aria-label="Up">&#9650;</button>
     <button type="button" data-key="ArrowLeft" style="grid-area:2/1" aria-label="Left">&#9664;</button>
-    <button type="button" data-key="Space" style="grid-area:2/2" aria-label="Pause">&#10074;&#10074;</button>
+    <button type="button" data-key="Space" style="grid-area:2/2" aria-label="Pause" aria-pressed="false">&#10074;&#10074;</button>
     <button type="button" data-key="ArrowRight" style="grid-area:2/3" aria-label="Right">&#9654;</button>
     <button type="button" data-key="ArrowDown" style="grid-area:3/2" aria-label="Down">&#9660;</button>
   </div>
@@ -141,6 +141,8 @@ import { Snake, boardSize, WAITING, READY, PLAYING } from "./snake.mjs";
     }
     keep();
     set("len", body.length); set("best", Math.max(game.best, game.shown[1])); set("mode", game.mode);
+    const paused = String(Boolean(game.paused));
+    if (pauseBtn && pauseBtn.getAttribute("aria-pressed") !== paused) pauseBtn.setAttribute("aria-pressed", paused);
     overlay();
   }
 
@@ -190,7 +192,9 @@ import { Snake, boardSize, WAITING, READY, PLAYING } from "./snake.mjs";
   // touch: the pad presses a key and lets go of it at once, like a quick tap of a real key. A finger acts as it
   // lands; a click with no pointer behind it (Enter or Space on a focused pad button, a screen reader) acts too.
   const tap = (b) => { const k = b.dataset.key; game.keyDown(k); game.keyUp(k); };
-  for (const b of document.querySelectorAll("#pad button")) {
+  const padButtons = [...document.querySelectorAll("#pad button")];
+  const pauseBtn = padButtons.find((b) => b.dataset.key === "Space");
+  for (const b of padButtons) {
     b.addEventListener("pointerdown", (e) => { e.preventDefault(); tap(b); });
     b.addEventListener("click", (e) => { if (e.detail === 0) tap(b); });
   }

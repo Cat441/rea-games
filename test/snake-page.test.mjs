@@ -39,7 +39,13 @@ function openPage(html, store = null, writes = { fail: 0 }) {
   // the on-screen pad: one button per key, each remembering its listeners
   const pad = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].map((key) => {
     const on = {};
-    return { dataset: { key }, on, addEventListener: (type, fn) => { on[type] = fn; } };
+    const attrs = { "aria-pressed": "false" };
+    return {
+      dataset: { key }, on,
+      addEventListener: (type, fn) => { on[type] = fn; },
+      getAttribute: (name) => attrs[name] ?? null,
+      setAttribute: (name, value) => { attrs[name] = String(value); },
+    };
   });
   let frame = null, now = 0;
   const document = {
@@ -69,7 +75,7 @@ function openPage(html, store = null, writes = { fail: 0 }) {
   tick(); tick();
   const padTap = (key, detail) => { const b = pad.find((x) => x.dataset.key === key); if (detail) b.on.pointerdown({ preventDefault() {} }); b.on.click({ detail }); p.tick(); };
   const swipe = (dx, dy) => { el("c").listeners.pointerdown({ clientX: 100, clientY: 100 }); el("c").listeners.pointerup({ clientX: 100 + dx, clientY: 100 + dy }); tick(); };
-  const p = { el, tick, press, send, hide, fills, padTap, swipe, msgOff: () => el("msg").classList.contains("off"), live: () => el("live").textContent, text: (id) => el(id).textContent };
+  const p = { el, tick, press, send, hide, fills, padTap, swipe, pressed: (key) => pad.find((b) => b.dataset.key === key).getAttribute("aria-pressed"), msgOff: () => el("msg").classList.contains("off"), live: () => el("live").textContent, text: (id) => el(id).textContent };
   return p;
 }
 
@@ -231,5 +237,21 @@ for (const [name, load] of Object.entries(pages)) {
     p.swipe(5, 40);
     for (let i = 0; i < 250; i++) p.tick(16);
     assert.equal(p.text("msgtitle"), "Game over");
+  });
+
+  test(`${name}: the pause button tracks paused state in aria-pressed`, () => {
+    const html = load();
+    assert.match(html, /<button[^>]*data-key="Space"[^>]*aria-pressed="false"/);
+    const p = openPage(html);
+    assert.equal(p.pressed("Space"), "false");
+    p.press(" ");
+    p.press("ArrowDown");
+    assert.equal(p.pressed("Space"), "false");
+    p.press(" ");
+    assert.equal(p.text("msgtitle"), "Paused");
+    assert.equal(p.pressed("Space"), "true");
+    p.press(" ");
+    assert.equal(p.msgOff(), true);
+    assert.equal(p.pressed("Space"), "false");
   });
 }

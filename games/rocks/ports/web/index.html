@@ -56,7 +56,7 @@
     <button type="button" data-key="right" aria-label="Turn right">&#8635;</button>
     <button type="button" data-key="up">Thrust</button>
     <button type="button" data-key="space" class="fire">Fire</button>
-    <button type="button" data-key="p" aria-label="Pause">II</button>
+    <button type="button" data-key="p" aria-label="Pause" aria-pressed="false">II</button>
   </div>
   <p class="keys"><kbd>&larr;</kbd> <kbd>&rarr;</kbd> turn &middot; <kbd>&uarr;</kbd> thrust &middot; <kbd>Space</kbd> fire (and start) &middot; <kbd>P</kbd> pause. There is no friction: to slow down, turn round and thrust. Break every rock to start the next wave; a saucer drops by now and then and shoots back.</p>
 </main>
@@ -79,6 +79,7 @@ import { Rocks, KEY, W, H } from "./rocks.mjs";
   cv.width = W * DPR; cv.height = H * DPR;
   const $ = (id) => document.getElementById(id);
   const set = (id, v) => { const el = $(id), s = String(v); if (el.textContent !== s) el.textContent = s; };
+  const pauseBtn = [...document.querySelectorAll("#pad button")].find((b) => b.dataset.key === "p");
   const game = new Rocks({ rng: Math.random, clock0: Math.floor(performance.now()) });
 
   // ---- art: everything here is drawn by this page; the rules only say where things are
@@ -183,6 +184,8 @@ import { Rocks, KEY, W, H } from "./rocks.mjs";
       set("msgsub", stopped ? "The ship was hit by two things in one frame, and the original game stops right there. Press P (or II) twice to go on."
         : game.paused ? "Press P to go on." : st === "end_game" ? "Score " + game.score : "Press Space to start.");
     }
+    const paused = String(Boolean(game.paused));
+    if (pauseBtn && pauseBtn.getAttribute("aria-pressed") !== paused) pauseBtn.setAttribute("aria-pressed", paused);
     set("live", (title ? title + ", " : "") + "score " + game.score + ", lives " + Math.max(0, game.lives));
   }
 
