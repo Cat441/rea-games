@@ -72,6 +72,21 @@ test("the README Engines table's Web row names every game with a web port", () =
   }
 });
 
+const withGodot = fs.readdirSync(path.join(root, "games")).filter((g) => fs.existsSync(path.join(root, "games", g, "game.json")) && gameJson(g).ports.godot);
+
+test("DECISIONS.md names every game with a Godot port", () => {
+  const { rows } = playRows();
+  const decisions = read("DECISIONS.md");
+  const match = decisions.match(/Godot ports are verified for ([^.]+)\./);
+  assert.ok(match, "no Godot port list in DECISIONS.md");
+  const godot = listed(match[1]);
+  assert.ok(withGodot.length >= 5, withGodot.join(", "));
+  for (const g of withGodot) {
+    assert.ok(rows[g], `${g} has no row in the README play table`);
+    assert.ok(godot.has(rows[g].name), `${rows[g].name} is not in DECISIONS.md Godot list`);
+  }
+});
+
 test("the README play table names every port a game has", () => {
   const { rows } = playRows();
   const word = { web: "web", godot: "Godot", bevy: "Bevy", unity: "Unity" };
