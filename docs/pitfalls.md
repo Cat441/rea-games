@@ -242,3 +242,12 @@ during "ready... set..." launched the ball. Launch on `pointerup` when the point
 a drag only move the paddle.
 
 **A comment saying "like the original" is a claim to check against the original's condition.** Snake's page paused on hide only when the board was playing, while the original pauses for every board state but "not ready" once its visibility listener exists (it installs the listener only after the first direction key, so hiding the page after the welcome Play but before that key does not pause it), so a game hidden after "play again" ran at once on the page. Copy the original's condition, not a reading of it.
+
+**`:=` cannot infer a type from an untyped object.** In a Godot smoke script, `var x := n % g.COLS` stopped the whole
+script with a parse error because `g` (the scene's game) has no static type. Give the variable its type (`var x: int = ...`)
+and run the script once with the Godot version CI uses before committing it.
+
+**A full-window Control swallows clicks meant for `_unhandled_input`.** The Mines Godot scene's root `Control` kept the
+default `mouse_filter` (stop), so with a display every click was taken as GUI input and the board never saw it. A headless
+run did not show it, and a smoke test that calls `_unhandled_input` directly cannot. Set `mouse_filter = 2` on a root that
+reads clicks in `_unhandled_input`, and send the smoke test's events with `root.push_input` under a display (`xvfb-run`).
