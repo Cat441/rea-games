@@ -4,11 +4,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import vm from "node:vm";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { bundleHtml } from "../scripts/bundle.mjs";
 import { listGames, loadGame } from "../lib/verify.mjs";
+import { scaffold } from "../lib/scaffold.mjs";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -39,9 +41,38 @@ for (const game of played) {
       assert.deepEqual(links, [["../index.html", "&larr; All games"], ["https://github.com/erkamyaman/rea-games", "rea-games on GitHub"]]);
       assert.ok(html.indexOf(`id="${area[game]}"`) > navs[0].index, "the links come before the game");
       assert.match(html, /nav\.site a:focus-visible \{ ?outline: ?2px solid/);
+      assert.ok(html.includes('<link rel="icon" href="../assets/logo.png">'), `${name} is missing the favicon link`);
     });
   }
 }
+
+function assertSourceIcon(page) {
+  const html = fs.readFileSync(page, "utf8");
+  const href = html.match(/<link rel="icon" href="([^"]+)">/)?.[1];
+  assert.ok(href);
+  const direct = new URL(href, pathToFileURL(page));
+  const served = new URL(href, "http://localhost/");
+  const logo = fs.readFileSync(path.join(root, "docs/assets/logo.png"));
+  assert.deepEqual(fs.readFileSync(direct), logo);
+  assert.deepEqual(fs.readFileSync(path.join(path.dirname(page), served.pathname)), logo);
+}
+
+test("source play pages resolve the favicon directly and when served at /", () => {
+  for (const game of played) {
+    const { dir, meta } = loadGame(root, game);
+    assertSourceIcon(path.join(dir, meta.ports.web.play));
+  }
+});
+
+test("rea-games new writes the favicon link into the scaffolded play page", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rea-games-favicon-"));
+  try {
+    scaffold(dir, "demo");
+    assertSourceIcon(path.join(dir, "games/demo/ports/web/index.html"));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
 
 // Runs a page's game script against a stand-in for the browser that answers anything, and returns its key listeners.
 function keyListeners(html, marker) {
