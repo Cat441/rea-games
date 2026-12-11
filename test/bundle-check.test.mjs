@@ -145,15 +145,12 @@ test("bundle --check handles null ports, non-string play, and missing play files
     const mines = fs.readFileSync(path.join(dir, "docs", "play", "mines.html"), "utf8");
     fs.appendFileSync(path.join(dir, "docs", "play", "mines.html"), "<!-- edited by hand -->\n");
 
-    fs.mkdirSync(path.join(dir, "games", "zz-null"));
-    fs.writeFileSync(path.join(dir, "games", "zz-null", "game.json"), '{"ports":{"web":null}}');
-    const nullCheck = check(dir);
-    assert.equal(nullCheck.status, 1);
-    assert.equal(nullCheck.stderr, "");
-    assert.equal(nullCheck.stdout, "stale docs/play/mines.html\nrun: node scripts/bundle.mjs to rebuild\n");
-    fs.rmSync(path.join(dir, "games", "zz-null"), { recursive: true });
-
     for (const [name, body, message] of [
+      [
+        "zz-null",
+        '{"ports":{"web":null}}',
+        /^games\/zz-null\/game\.json: the web port is not an object$/,
+      ],
       [
         "zz-arr",
         '{"ports":{"web":{"cmd":["node","ports/web/run.mjs"],"play":["ports/web/index.html"]}}}',
