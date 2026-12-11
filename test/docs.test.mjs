@@ -220,3 +220,10 @@ test("the README games and recorded-inputs badges match games/ and the play tabl
   assert.equal(decodeURIComponent(inputsBadge[1]), expectedFormatted, "recorded inputs badge does not match play table sum");
   assert.equal(inputsBadge[2], expectedFormatted, "recorded inputs badge alt text does not match play table sum");
 });
+
+test("bug report template asks for verify's => line", () => {
+  const template = read(".github/ISSUE_TEMPLATE/bug.md");
+  const verifyLine = template.split("\n").find((l) => l.includes("bin/rea-games.mjs verify"));
+  assert.ok(verifyLine, "bug report template should include the verify command");
+  assert.match(verifyLine, /`=>`/);
+});
