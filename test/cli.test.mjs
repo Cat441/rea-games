@@ -178,6 +178,15 @@ test("a record whose recorder cannot be imported keeps the packed cases", () => 
   });
 });
 
+test("a record whose recorder has a syntax error names the file and line", () => {
+  withRoot(demo("export async function record() {\n  const steps = [1, 2, 3;\n}\n"), (r) => {
+    const x = r.run("record", "demo");
+    assert.equal(x.status, 1);
+    assert.match(x.stderr, /^games\/demo\/record\.mjs(?::\d+)?: SyntaxError:/m);
+    assert.deepEqual(r.files("demo"), ["a.json.gz", "b.json.gz"]);
+  });
+});
+
 test("a game.json with no record field fails with a message naming the file and field", () => {
   withRoot(demo(null, { "a.json.gz": gzipped('{"case":"a"}') }), (r) => {
     const before = r.files("demo");
