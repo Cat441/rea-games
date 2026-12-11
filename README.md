@@ -41,6 +41,9 @@ does it for video, [craft-anything](https://github.com/storytold/craft-anything)
 [rust-anything](https://github.com/erkamyaman/rust-anything) proves a Rust rewrite behaves like the original.
 **rea-games does it for games.**
 
+> [!IMPORTANT]
+> **No crypto token.** This project has no coin or token, and never will. Any token using its name or mine (for example on pump.fun) is not mine: I did not create it, I don't endorse it, and I take no money from it. Don't buy it.
+
 ## Play the rebuilds
 
 In your browser, no install: **[erkamyaman.github.io/rea-games](https://erkamyaman.github.io/rea-games/)**
