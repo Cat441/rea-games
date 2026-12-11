@@ -102,11 +102,24 @@ export function bundleAll(rootDir = root, { check = false } = {}) {
       failed = true;
       continue;
     }
-    const play = Object.values(meta.ports).find((p) => p.play)?.play;
-    if (!play) continue;
-    const htmlPath = path.join(dir, play);
+    const playEntry = Object.entries(meta.ports).find(
+      ([, p]) => p && typeof p === "object" && !Array.isArray(p) && "play" in p && p.play !== undefined,
+    );
+    if (!playEntry) continue;
+    const [portName, port] = playEntry;
     const page = "docs/play/" + g + ".html";
     built.add(page);
+    if (typeof port.play !== "string" || port.play.length === 0) {
+      console.error(`games/${g}/game.json: the ${portName} port's "play" is not a path such as "ports/web/index.html"`);
+      failed = true;
+      continue;
+    }
+    const htmlPath = path.join(dir, port.play);
+    if (!fs.existsSync(htmlPath)) {
+      console.error(`games/${g}/game.json: the ${portName} port's "play" file ${port.play} does not exist`);
+      failed = true;
+      continue;
+    }
     let out;
     try {
       out = bundleHtml(fs.readFileSync(htmlPath, "utf8"), htmlPath);
