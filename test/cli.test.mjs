@@ -85,6 +85,15 @@ test("an unknown game name gets a readable error, not ENOENT", () => {
   });
 });
 
+test("an invalid unknown game name does not suggest rea-games new", () => {
+  withRoot(two, (r) => {
+    const x = r.run("verify", "my_game");
+    assert.equal(x.status, 1);
+    assert.equal(x.stderr.trim(), `no game "my_game" (games: ${names(two)}). Game names are lowercase letters, digits and dashes.`);
+    assert.doesNotMatch(x.stderr, /rea-games new my_game/);
+  });
+});
+
 test("an unknown command is named on the first line of stderr and exits 2", () => {
   const r = run("frobnicate");
   assert.equal(r.status, 2);
