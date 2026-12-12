@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { spawnSync } from "node:child_process";
 import { listGames, loadGame, caseFiles, verifyGames, summaryLines, packCases, packLine, snapshotCases, removeStaleCases } from "../lib/verify.mjs";
 import { scaffold } from "../lib/scaffold.mjs";
 
@@ -93,7 +94,25 @@ async function main() {
       process.exitCode = 1;
       return;
     }
-    const mod = await import(pathToFileURL(path.join(dir, meta.record)).href);
+    const recorderPath = path.join(dir, meta.record);
+    const rel = `games/${g}/${meta.record}`;
+    let mod;
+    try {
+      mod = await import(pathToFileURL(recorderPath).href);
+    } catch (e) {
+      const url = pathToFileURL(recorderPath).href;
+      const escapedUrl = url.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      let lineMatch = String(e?.stack || "").match(new RegExp(`${escapedUrl}:(\\d+)`));
+      if (!lineMatch && e instanceof SyntaxError) {
+        const c = spawnSync(process.execPath, ["--check", recorderPath], { encoding: "utf8" });
+        lineMatch = (c.stderr ?? "").split("\n")[0].match(/:(\d+)$/);
+      }
+      const line = lineMatch ? `:${lineMatch[1]}` : "";
+      const detail = e?.name && e?.message ? `${e.name}: ${e.message}` : (e?.message ?? String(e));
+      console.error(`${rel}${line}: ${detail}`);
+      process.exitCode = 1;
+      return;
+    }
     if (typeof mod.record !== "function") {
       console.error(`games/${g}/${meta.record} does not export a record() function`);
       process.exitCode = 1;
