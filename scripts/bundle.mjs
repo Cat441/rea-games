@@ -85,6 +85,16 @@ export function leftoverImport(html) {
   return html.match(LEFTOVER_IMPORT)?.[0];
 }
 
+export function leftoverScript(html) {
+  for (const [tag] of html.matchAll(/<script\b[^>]*>/gi)) {
+    const m = tag.match(/\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+    if (!m) continue;
+    const src = m[1] ?? m[2] ?? m[3] ?? "";
+    if (!/^https?:/i.test(src)) return tag;
+  }
+  return undefined;
+}
+
 export function bundleAll(rootDir = root, { check = false } = {}) {
   if (!check) fs.mkdirSync(path.join(rootDir, "docs/play"), { recursive: true });
   let failed = false;
@@ -140,6 +150,12 @@ export function bundleAll(rootDir = root, { check = false } = {}) {
     const left = leftoverImport(out);
     if (left) {
       console.error(`${page}: import not inlined, the page will not load: ${left.trim()}`);
+      failed = true;
+      continue;
+    }
+    const leftScript = leftoverScript(out);
+    if (leftScript) {
+      console.error(`${page}: script not inlined, the page will not load it: ${leftScript.trim()}`);
       failed = true;
       continue;
     }

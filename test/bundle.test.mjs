@@ -159,6 +159,36 @@ test("bundleAll does not overwrite docs/play when an import cannot be inlined", 
   assert.equal(fs.readFileSync(existingPlay, "utf8"), "<!-- previous valid page -->\n");
 });
 
+test("bundleAll rejects a local <script src> tag and does not write docs/play", () => {
+  const dir = tmpDir("rea-bundle-script-src-");
+  fs.mkdirSync(path.join(dir, "games/demo/ports/web"), { recursive: true });
+  fs.writeFileSync(
+    path.join(dir, "games/demo/game.json"),
+    JSON.stringify({ ports: { web: { play: "ports/web/index.html" } } })
+  );
+  fs.writeFileSync(path.join(dir, "games/demo/ports/web/main.mjs"), 'document.body.append("hello");\n');
+  fs.writeFileSync(
+    path.join(dir, "games/demo/ports/web/index.html"),
+    '<!doctype html><title>demo</title><script type="module" src="./main.mjs"></script>\n'
+  );
+
+  const errors = [];
+  const origError = console.error;
+  console.error = (...args) => errors.push(args.join(" "));
+  let res;
+  try {
+    res = bundleAll(dir);
+  } finally {
+    console.error = origError;
+  }
+  assert.equal(res.failed, true);
+  assert.equal(fs.existsSync(path.join(dir, "docs/play/demo.html")), false);
+  assert.ok(
+    errors.some((e) => e.includes("docs/play/demo.html") && e.includes('<script type="module" src="./main.mjs">')),
+    `expected error naming page and tag, got: ${errors.join("; ")}`
+  );
+});
+
 test("a bundled page runs strict, like the module script it came from", () => {
   const out = bundleModule("export const A = 1;\nexport const D = 2;\n")();
   assert.match(out, /^\(\(\) => \{\n"use strict";\n/m);
