@@ -201,6 +201,23 @@ test("when verifying multiple games for one port, games without that port are sk
   }
 });
 
+test("when verifying multiple games for one port, a null port entry fails instead of being skipped (issue #361)", () => {
+  const root = makeRoot({ a: { web: {} }, b: { web: {} } });
+  const gameJson = path.join(root, "games", "b", "game.json");
+  const meta = JSON.parse(fs.readFileSync(gameJson, "utf8"));
+  meta.ports.web = null;
+  fs.writeFileSync(gameJson, JSON.stringify(meta));
+  try {
+    const results = verifyGames(root, ["a", "b"], "web", quiet);
+    assert.equal(results.length, 2);
+    assert.deepEqual([results[0].passed, results[0].skipped], [1, undefined]);
+    assert.equal(results[1].skipped, undefined);
+    assert.match(results[1].error, /^the web port in games\/b\/game\.json is null/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("the log names the failure as it happens and ends with one line per port", () => {
   const wrong = { cmd: ["node", "-e", "process.stdout.write(JSON.stringify({ trace: [], tapeUsed: 0 }))"] };
   const root = makeRoot({ a: { web: {}, broken: BROKEN_BUILD, wrong } });
