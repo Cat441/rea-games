@@ -182,7 +182,7 @@ test("a record whose recorder has a syntax error names the file and line", () =>
   withRoot(demo("export async function record() {\n  const steps = [1, 2, 3;\n}\n"), (r) => {
     const x = r.run("record", "demo");
     assert.equal(x.status, 1);
-    assert.match(x.stderr, /^games\/demo\/record\.mjs(?::\d+)?: SyntaxError:/m);
+    assert.match(x.stderr, /^games\/demo\/record\.mjs:2: SyntaxError: Unexpected token ';'$/m);
     assert.deepEqual(r.files("demo"), ["a.json.gz", "b.json.gz"]);
   });
 });
