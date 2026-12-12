@@ -242,3 +242,23 @@ test("bug report template asks for verify's => line", () => {
   assert.ok(verifyLine, "bug report template should include the verify command");
   assert.match(verifyLine, /`=>`/);
 });
+
+test("CONTRIBUTING GIF step names Pillow and ffmpeg", () => {
+  const contributing = read("CONTRIBUTING.md");
+  const gifLine = contributing.split("\n").find((l) => l.includes("scripts/compose.py"));
+  assert.ok(gifLine, "CONTRIBUTING.md should document scripts/compose.py in the GIF step");
+  assert.match(gifLine, /Pillow/);
+  assert.match(gifLine, /ffmpeg/);
+});
+
+test('every "reads a case" doc line says "without"', () => {
+  const files = ["README.md", "CONTRIBUTING.md", "DECISIONS.md", "skills/rea-games/SKILL.md"];
+  for (const file of files) {
+    const lines = read(file).split(/\r?\n/);
+    const matching = lines.filter((l) => l.includes("reads a case"));
+    assert.ok(matching.length > 0, `${file} should contain a "reads a case" line`);
+    for (const line of matching) {
+      assert.match(line, /\bwithout\b/, `${file} line should say "without": ${line}`);
+    }
+  }
+});
