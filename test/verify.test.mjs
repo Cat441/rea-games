@@ -349,6 +349,27 @@ test("a port without a usable cmd names the game.json, the port and the missing 
   }
 });
 
+test("a port entry that is not an object names the game.json, the port and its type", () => {
+  const root = makeRoot({ a: { nil: {}, off: {}, arr: {}, last: {} } });
+  const gameJson = path.join(root, "games", "a", "game.json");
+  const meta = JSON.parse(fs.readFileSync(gameJson, "utf8"));
+  meta.ports.nil = null;
+  meta.ports.off = false;
+  meta.ports.arr = [];
+  fs.writeFileSync(gameJson, JSON.stringify(meta));
+  try {
+    const results = verifyGames(root, ["a"], null, quiet);
+    assert.deepEqual(results.map((r) => [r.port, r.error]), [
+      ["nil", 'the nil port in games/a/game.json is null, not an object such as { "cmd": ["node", "ports/web/run.mjs"] }'],
+      ["off", 'the off port in games/a/game.json is boolean, not an object such as { "cmd": ["node", "ports/web/run.mjs"] }'],
+      ["arr", 'the arr port in games/a/game.json is an array, not an object such as { "cmd": ["node", "ports/web/run.mjs"] }'],
+      ["last", undefined],
+    ]);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("a port build that is not a non-empty array of strings names the game.json and the port (issue #259)", () => {
   const root = makeRoot({ a: { string: {}, empty: {}, mixed: {}, none: {}, last: {} } });
   const gameJson = path.join(root, "games", "a", "game.json");
