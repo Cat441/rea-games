@@ -163,7 +163,7 @@ texts) with its own exact count, no SAT solver, and checks every recorded layout
 it. It does not choose the layout: `node games/cruel-mines/solver-choice.mjs` shows the choice changes the board
 (678 of 1,624 safe reveals would show another number with another layout that fits) and is not a property of the board
 (the same formula with its clauses reversed gives MiniSat's layout back in 857 of 1,790 questions). See
-`games/cruel-mines/GAME.md`. The 14 cases: 41 boards from 1 x 6 to 30 x 30, 37 games won, 109 lost and undone, 307
+`games/cruel-mines/GAME.md`. The 14 cases: 41 boards from 2 x 1 to 30 x 30, 37 games won, 109 lost and undone, 307
 forced guesses, 292 chords, 197 hints. Breaking the hint time (1000 to 1200 ms), the forced-guess rule and the shuffle
 index made 2, 14 and 14 of 14 cases fail; removing the quirk the original has in its off-boundary flag hint made 1
 fail. Measured on Windows (Node 24, Chromium from Playwright).

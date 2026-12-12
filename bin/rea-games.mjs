@@ -96,6 +96,11 @@ async function main() {
     }
     const recorderPath = path.join(dir, meta.record);
     const rel = `games/${g}/${meta.record}`;
+    if (!fs.existsSync(recorderPath)) {
+      console.error(`${rel} does not exist (the "record" entry in games/${g}/game.json)`);
+      process.exitCode = 1;
+      return;
+    }
     let mod;
     try {
       mod = await import(pathToFileURL(recorderPath).href);
@@ -121,7 +126,12 @@ async function main() {
     const before = snapshotCases(dir);
     const result = await mod.record();
     const dropped = removeStaleCases(dir, before); // packed copies, and cases it no longer writes, would go stale
-    console.log(`recorded ${g}:`, result);
+    if (result === undefined) {
+      const count = caseFiles(dir).length;
+      console.log(`recorded ${g}: ${count} ${count === 1 ? "case" : "cases"}`);
+    } else {
+      console.log(`recorded ${g}:`, result);
+    }
     if (dropped.length) console.log(`removed cases the recorder no longer writes: ${dropped.join(", ")}`);
     return;
   }
