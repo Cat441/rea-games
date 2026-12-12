@@ -394,6 +394,26 @@ test("a port build that is not a non-empty array of strings names the game.json 
   }
 });
 
+test("a port cmd or build whose program is empty names the game.json and port (issue #363)", () => {
+  const root = makeRoot({ a: { emptyCmd: {}, emptyBuild: {}, emptyArg: {} } });
+  const gameJson = path.join(root, "games", "a", "game.json");
+  const meta = JSON.parse(fs.readFileSync(gameJson, "utf8"));
+  meta.ports.emptyCmd = { cmd: [""] };
+  meta.ports.emptyBuild = { build: ["", "--release"], cmd: ["node", "-e", "1"] };
+  meta.ports.emptyArg.cmd.push("");
+  fs.writeFileSync(gameJson, JSON.stringify(meta));
+  try {
+    const results = verifyGames(root, ["a"], null, quiet);
+    assert.deepEqual(results.map((r) => [r.port, r.error, r.failures.length]), [
+      ["emptyCmd", 'the emptyCmd port in games/a/game.json has a "cmd" whose program (the first entry) is empty', 0],
+      ["emptyBuild", 'the emptyBuild port in games/a/game.json has a "build" whose program (the first entry) is empty', 0],
+      ["emptyArg", undefined, 0],
+    ]);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("a missing Godot names the binary and points to REA_GODOT", () => {
   const root = makeRoot({ a: { godot: { cmd: ["godot", "--headless"] } } });
   const saved = process.env.REA_GODOT;
