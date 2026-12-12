@@ -96,6 +96,11 @@ async function main() {
     }
     const recorderPath = path.join(dir, meta.record);
     const rel = `games/${g}/${meta.record}`;
+    if (!fs.existsSync(recorderPath)) {
+      console.error(`${rel} does not exist (the "record" entry in games/${g}/game.json)`);
+      process.exitCode = 1;
+      return;
+    }
     let mod;
     try {
       mod = await import(pathToFileURL(recorderPath).href);

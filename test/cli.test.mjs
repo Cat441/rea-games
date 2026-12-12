@@ -206,6 +206,19 @@ test("a game.json with no record field fails with a message naming the file and 
   });
 });
 
+test("record with a missing recorder file names the file and game.json without Cannot find module (issue #360)", () => {
+  const r = cliRoot(demo(null, { "a.json.gz": gzipped('{"case":"a"}') }));
+  try {
+    fs.writeFileSync(path.join(r.dir, "games", "demo", "game.json"), JSON.stringify({ record: "missing.mjs", ports: {} }));
+    const x = r.run("record", "demo");
+    assert.equal(x.status, 1);
+    assert.doesNotMatch(x.stderr, /Cannot find module/);
+    assert.match(x.stderr, /^games\/demo\/missing\.mjs does not exist \(the "record" entry in games\/demo\/game\.json\)$/m);
+  } finally {
+    fs.rmSync(r.dir, { recursive: true, force: true });
+  }
+});
+
 test("a recorder that exports no record function fails with a message naming the file", () => {
   withRoot(demo(`export async function main() {}\n`, { "a.json.gz": gzipped('{"case":"a"}') }), (r) => {
     const before = r.files("demo");
