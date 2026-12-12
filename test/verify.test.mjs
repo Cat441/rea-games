@@ -201,6 +201,23 @@ test("when verifying multiple games for one port, games without that port are sk
   }
 });
 
+test("when verifying multiple games for one port, a null port entry fails instead of being skipped (issue #361)", () => {
+  const root = makeRoot({ a: { web: {} }, b: { web: {} } });
+  const gameJson = path.join(root, "games", "b", "game.json");
+  const meta = JSON.parse(fs.readFileSync(gameJson, "utf8"));
+  meta.ports.web = null;
+  fs.writeFileSync(gameJson, JSON.stringify(meta));
+  try {
+    const results = verifyGames(root, ["a", "b"], "web", quiet);
+    assert.equal(results.length, 2);
+    assert.deepEqual([results[0].passed, results[0].skipped], [1, undefined]);
+    assert.equal(results[1].skipped, undefined);
+    assert.match(results[1].error, /^the web port in games\/b\/game\.json is null/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("the log names the failure as it happens and ends with one line per port", () => {
   const wrong = { cmd: ["node", "-e", "process.stdout.write(JSON.stringify({ trace: [], tapeUsed: 0 }))"] };
   const root = makeRoot({ a: { web: {}, broken: BROKEN_BUILD, wrong } });
@@ -389,6 +406,26 @@ test("a port build that is not a non-empty array of strings names the game.json 
       ["last", undefined, 0],
     ]);
     assert.deepEqual([results[3].passed, results[3].cases], [1, 1]);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a port cmd or build whose program is empty names the game.json and port (issue #363)", () => {
+  const root = makeRoot({ a: { emptyCmd: {}, emptyBuild: {}, emptyArg: {} } });
+  const gameJson = path.join(root, "games", "a", "game.json");
+  const meta = JSON.parse(fs.readFileSync(gameJson, "utf8"));
+  meta.ports.emptyCmd = { cmd: [""] };
+  meta.ports.emptyBuild = { build: ["", "--release"], cmd: ["node", "-e", "1"] };
+  meta.ports.emptyArg.cmd.push("");
+  fs.writeFileSync(gameJson, JSON.stringify(meta));
+  try {
+    const results = verifyGames(root, ["a"], null, quiet);
+    assert.deepEqual(results.map((r) => [r.port, r.error, r.failures.length]), [
+      ["emptyCmd", 'the emptyCmd port in games/a/game.json has a "cmd" whose program (the first entry) is empty', 0],
+      ["emptyBuild", 'the emptyBuild port in games/a/game.json has a "build" whose program (the first entry) is empty', 0],
+      ["emptyArg", undefined, 0],
+    ]);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
