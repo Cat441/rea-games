@@ -298,6 +298,18 @@ test("verify --port with no value, or followed by a flag, exits 2 with the game'
   });
 });
 
+test("verify --port with no value and list print none when a game has no ports", () => {
+  const games = { empty: { ports: {} } };
+  withRoot(games, (r) => {
+    const v = r.run("verify", "empty", "--port");
+    assert.equal(v.status, 2);
+    assert.equal(v.stderr.trim(), "--port needs a value (empty has: none)");
+    const l = r.run("list");
+    assert.equal(l.status, 0);
+    assert.match(l.stdout, /empty\s+original: test\/test \(MIT\)\s+ports: none\s+cases: 0/);
+  });
+});
+
 test("verify and pack with a second game name exit 2 before anything runs", () => {
   withRoot(two, (r) => {
     const before = fs.readdirSync(r.cases("aaa"));

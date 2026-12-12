@@ -175,6 +175,16 @@ test("an unknown port is reported for that game, not thrown", () => {
   }
 });
 
+test("an unknown port on a game with no ports prints (has: none)", () => {
+  const root = makeRoot({ a: {} });
+  try {
+    const [single] = verifyGames(root, ["a"], "web", quiet);
+    assert.match(single.error, /has no port "web" \(has: none\)/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("when verifying multiple games for one port, games without that port are skipped", () => {
   const root = makeRoot({ a: { web: {}, bevy: {} }, b: { web: {} } });
   try {
