@@ -29,3 +29,13 @@ test("every game fills in original placeholders and points to an existing origin
     assert.ok(origPath && fs.statSync(path.join(root, origPath), { throwIfNoEntry: false })?.isDirectory(), `${g}: original.path does not exist (${origPath})`);
   }
 });
+
+test("every game.json is formatted like rea-games new with a trailing newline", () => {
+  const games = listGames(root);
+  assert.ok(games.length > 0);
+  for (const g of games) {
+    const rel = `games/${g}/game.json`;
+    const text = fs.readFileSync(path.join(root, rel), "utf8");
+    assert.equal(text, JSON.stringify(JSON.parse(text), null, 2) + "\n", rel);
+  }
+});
