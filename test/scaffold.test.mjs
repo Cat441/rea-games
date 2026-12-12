@@ -97,3 +97,23 @@ test("the play page has the shared nav and head tags of the shipped pages (issue
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("CONTRIBUTING.md step 2 names every file written by scaffold()", () => {
+  const root = makeRoot();
+  try {
+    const dir = scaffold(root, "demo");
+    const step2 = fs.readFileSync(new URL("../CONTRIBUTING.md", import.meta.url), "utf8")
+      .split("\n")
+      .find((l) => l.startsWith("2. Scaffold it:"));
+    assert.ok(step2, "step 2 not found in CONTRIBUTING.md");
+    const walk = (d, rel = "") => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => {
+      const p = rel ? `${rel}/${e.name}` : e.name;
+      return e.isDirectory() ? walk(path.join(d, e.name), p) : [p];
+    });
+    for (const f of walk(dir)) {
+      assert.ok(step2.includes(`games/<game>/${f}`), `CONTRIBUTING.md step 2 is missing games/<game>/${f}`);
+    }
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
