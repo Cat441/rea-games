@@ -85,6 +85,15 @@ test("an unknown game name gets a readable error, not ENOENT", () => {
   });
 });
 
+test("an invalid unknown game name does not suggest rea-games new", () => {
+  withRoot(two, (r) => {
+    const x = r.run("verify", "my_game");
+    assert.equal(x.status, 1);
+    assert.equal(x.stderr.trim(), `no game "my_game" (games: ${names(two)}). Game names are lowercase letters, digits and dashes.`);
+    assert.doesNotMatch(x.stderr, /rea-games new my_game/);
+  });
+});
+
 test("an unknown command is named on the first line of stderr and exits 2", () => {
   const r = run("frobnicate");
   assert.equal(r.status, 2);
@@ -295,6 +304,18 @@ test("verify --port with no value, or followed by a flag, exits 2 with the game'
     const end = r.run("verify", "demo", "--port");
     assert.equal(end.status, 2);
     assert.equal(end.stderr.trim(), "--port needs a value (demo has: web, other)");
+  });
+});
+
+test("verify --port with no value and list print none when a game has no ports", () => {
+  const games = { empty: { ports: {} } };
+  withRoot(games, (r) => {
+    const v = r.run("verify", "empty", "--port");
+    assert.equal(v.status, 2);
+    assert.equal(v.stderr.trim(), "--port needs a value (empty has: none)");
+    const l = r.run("list");
+    assert.equal(l.status, 0);
+    assert.match(l.stdout, /empty\s+original: test\/test \(MIT\)\s+ports: none\s+cases: 0/);
   });
 });
 

@@ -18,7 +18,7 @@ labels: bug
 ```
 ```
 
-**If a port is involved:** run `node bin/rea-games.mjs verify <game>` and paste the summary here:
+**If a port is involved:** run `node bin/rea-games.mjs verify <game>` and paste each port's `=>` line (and `summary` block, if printed) plus any `FAIL` lines here:
 
 ```
 ```

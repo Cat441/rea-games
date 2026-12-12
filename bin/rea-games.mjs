@@ -57,7 +57,7 @@ async function main() {
     for (const g of games) try {
       const { dir, meta } = loadGame(root, g);
       const original = meta.original?.repo ? `${meta.original.repo} (${meta.original.license ?? "unknown licence"})` : "unknown";
-      console.log(`${g.padEnd(width)} original: ${original}  ports: ${Object.keys(meta.ports).join(", ")}  cases: ${caseFiles(dir).length}`);
+      console.log(`${g.padEnd(width)} original: ${original}  ports: ${Object.keys(meta.ports).join(", ") || "none"}  cases: ${caseFiles(dir).length}`);
     } catch (e) { hadError = true; console.error(e.message); }
     if (hadError) process.exitCode = 1;
     return;
@@ -168,7 +168,7 @@ async function main() {
     const game = positional[0] || "all";
     if (portMissing) {
       const known = game !== "all" && listGames(root).includes(game) ? loadGame(root, game).meta.ports : null;
-      console.error(`--port needs a value${known ? ` (${game} has: ${Object.keys(known).join(", ")})` : ""}`);
+      console.error(`--port needs a value${known ? ` (${game} has: ${Object.keys(known).join(", ") || "none"})` : ""}`);
       process.exitCode = 2;
       return;
     }
