@@ -242,3 +242,11 @@ test("bug report template asks for verify's => line", () => {
   assert.ok(verifyLine, "bug report template should include the verify command");
   assert.match(verifyLine, /`=>`/);
 });
+
+test("CONTRIBUTING GIF step names Pillow and ffmpeg", () => {
+  const contributing = read("CONTRIBUTING.md");
+  const gifLine = contributing.split("\n").find((l) => l.includes("scripts/compose.py"));
+  assert.ok(gifLine, "CONTRIBUTING.md should document scripts/compose.py in the GIF step");
+  assert.match(gifLine, /Pillow/);
+  assert.match(gifLine, /ffmpeg/);
+});
