@@ -231,6 +231,20 @@ export function record() {
   });
 });
 
+test("a record whose recorder returns nothing prints the case count instead of undefined", () => {
+  const source = `import fs from "node:fs";
+export function record() {
+  fs.writeFileSync(new URL("./cases/a.json", import.meta.url), "{}");
+}
+`;
+  withRoot(demo(source), (r) => {
+    const x = r.run("record", "demo");
+    assert.equal(x.status, 0, x.stderr);
+    assert.doesNotMatch(x.stdout, /\bundefined\b/);
+    assert.match(x.stdout, /^recorded demo: 1 case$/m);
+  });
+});
+
 test("a record that no longer writes a case removes its stale .json and says so", () => {
   const source = `import fs from "node:fs";
 export function record() {
