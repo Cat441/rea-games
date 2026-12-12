@@ -102,11 +102,33 @@ export function bundleAll(rootDir = root, { check = false } = {}) {
       failed = true;
       continue;
     }
-    const play = Object.values(meta.ports).find((p) => p.play)?.play;
-    if (!play) continue;
-    const htmlPath = path.join(dir, play);
+    const badPort = Object.entries(meta.ports).find(
+      ([, p]) => p === null || typeof p !== "object" || Array.isArray(p),
+    );
+    if (badPort) {
+      const msg = `games/${g}/game.json: the ${badPort[0]} port is not an object`;
+      console.error(msg.replace(/\r\n|\r|\n/g, "\\n"));
+      built.add("docs/play/" + g + ".html");
+      failed = true;
+    }
+    const playEntry = Object.entries(meta.ports).find(([, p]) => p !== null && typeof p === "object" && !Array.isArray(p) && p.play !== undefined);
+    if (!playEntry) continue;
+    const [portName, port] = playEntry;
     const page = "docs/play/" + g + ".html";
     built.add(page);
+    if (typeof port.play !== "string" || port.play.length === 0) {
+      const msg = `games/${g}/game.json: the ${portName} port's "play" is not a path such as "ports/web/index.html"`;
+      console.error(msg.replace(/\r\n|\r|\n/g, "\\n"));
+      failed = true;
+      continue;
+    }
+    const htmlPath = path.join(dir, port.play);
+    if (!fs.existsSync(htmlPath)) {
+      const msg = `games/${g}/game.json: the ${portName} port's "play" file ${port.play} does not exist`;
+      console.error(msg.replace(/\r\n|\r|\n/g, "\\n"));
+      failed = true;
+      continue;
+    }
     let out;
     try {
       out = bundleHtml(fs.readFileSync(htmlPath, "utf8"), htmlPath);

@@ -139,6 +139,50 @@ test("bundle --check names a broken game.json on one line, still checks the othe
   }
 });
 
+test("bundle --check handles null ports, non-string play, and missing play files without crashing", () => {
+  const dir = copyRepo();
+  try {
+    const mines = fs.readFileSync(path.join(dir, "docs", "play", "mines.html"), "utf8");
+    fs.appendFileSync(path.join(dir, "docs", "play", "mines.html"), "<!-- edited by hand -->\n");
+
+    for (const [name, body, message] of [
+      [
+        "zz-null",
+        '{"ports":{"web":null}}',
+        /^games\/zz-null\/game\.json: the web port is not an object$/,
+      ],
+      [
+        "zz-arr",
+        '{"ports":{"web":{"cmd":["node","ports/web/run.mjs"],"play":["ports/web/index.html"]}}}',
+        /^games\/zz-arr\/game\.json: the web port's "play" is not a path such as "ports\/web\/index\.html"$/,
+      ],
+      [
+        "zz-miss",
+        '{"ports":{"web":{"cmd":["node","ports/web/run.mjs"],"play":"ports/web/index.htm"}}}',
+        /^games\/zz-miss\/game\.json: the web port's "play" file ports\/web\/index\.htm does not exist$/,
+      ],
+    ]) {
+      fs.mkdirSync(path.join(dir, "games", name));
+      fs.writeFileSync(path.join(dir, "games", name, "game.json"), body);
+      fs.writeFileSync(path.join(dir, "docs", "play", name + ".html"), "<!-- built before play broke -->\n");
+      const r = check(dir);
+      assert.equal(r.status, 1);
+      assert.match(r.stderr.trimEnd(), message);
+      assert.equal(r.stdout, "stale docs/play/mines.html\nrun: node scripts/bundle.mjs to rebuild\n");
+      fs.writeFileSync(path.join(dir, "docs", "play", "mines.html"), mines);
+      const current = check(dir);
+      assert.equal(current.status, 1);
+      assert.match(current.stderr.trimEnd(), message);
+      assert.equal(current.stdout, "all other play pages up to date\n");
+      fs.appendFileSync(path.join(dir, "docs", "play", "mines.html"), "<!-- edited by hand -->\n");
+      fs.rmSync(path.join(dir, "games", name), { recursive: true });
+      fs.rmSync(path.join(dir, "docs", "play", name + ".html"));
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("bundle --check passes with a game that has no web port and no play page", () => {
   const dir = copyRepo();
   try {
