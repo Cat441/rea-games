@@ -175,6 +175,16 @@ test("an unknown port is reported for that game, not thrown", () => {
   }
 });
 
+test("an unknown port on a game with no ports prints (has: none)", () => {
+  const root = makeRoot({ a: {} });
+  try {
+    const [single] = verifyGames(root, ["a"], "web", quiet);
+    assert.match(single.error, /has no port "web" \(has: none\)/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("when verifying multiple games for one port, games without that port are skipped", () => {
   const root = makeRoot({ a: { web: {}, bevy: {} }, b: { web: {} } });
   try {
@@ -267,6 +277,27 @@ test("a game with no recorded cases fails and says to record", () => {
       "b / web  => 1/1 cases identical, 2 inputs, 2 recorded states",
     ]);
   } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a game with no recorded cases fails before running build", () => {
+  const marker = path.join(os.tmpdir(), `rea-games-build-marker-${process.pid}-${Date.now()}`);
+  const root = makeRoot({
+    a: {
+      web: {
+        build: ["node", "-e", `require('fs').writeFileSync(${JSON.stringify(marker)}, 'built')`],
+        cmd: ["node", "-e", ""],
+      },
+    },
+  });
+  fs.rmSync(path.join(root, "games", "a", "cases", "one.json"));
+  try {
+    const [r] = verifyGames(root, ["a"], null, quiet);
+    assert.equal(r.error, "no recorded cases in games/a/cases; run: rea-games record a");
+    assert.equal(fs.existsSync(marker), false);
+  } finally {
+    fs.rmSync(marker, { force: true });
     fs.rmSync(root, { recursive: true, force: true });
   }
 });

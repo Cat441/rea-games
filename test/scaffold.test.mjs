@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
 import { scaffold } from "../lib/scaffold.mjs";
 
 // An empty repo root, like makeRoot in test/verify.test.mjs.
@@ -61,6 +62,22 @@ test("writes a game.json whose name and web port point at files that exist", () 
   }
 });
 
+test("scaffolded run.mjs decodes multi-byte UTF-8 characters split across chunks", () => {
+  const root = makeRoot();
+  try {
+    const dir = scaffold(root, "demo");
+    const runner = path.join(dir, "ports/web/run.mjs");
+    fs.appendFileSync(runner, "\nconsole.error(JSON.stringify(c.name.slice(-3)));\n");
+    const prefix = '{"tape":[],"inputs":[],"name":"';
+    const input = prefix + "a".repeat(65535 - prefix.length) + 'ééé"}';
+    const r = spawnSync(process.execPath, [runner], { input, encoding: "utf8" });
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(r.stderr.trim(), '"ééé"');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("the play page has the shared nav and head tags of the shipped pages (issue #155)", () => {
   const root = makeRoot();
   try {
@@ -76,6 +93,26 @@ test("the play page has the shared nav and head tags of the shipped pages (issue
     assert.match(html, /<meta property="og:title" content="demo · rea-games"/);
     assert.match(html, /<meta property="og:description" content="[^"]+"/);
     assert.match(html, /<meta property="og:image" content="https:\/\/erkamyaman\.github\.io\/rea-games\/assets\/social-preview\.png"/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("CONTRIBUTING.md step 2 names every file written by scaffold()", () => {
+  const root = makeRoot();
+  try {
+    const dir = scaffold(root, "demo");
+    const step2 = fs.readFileSync(new URL("../CONTRIBUTING.md", import.meta.url), "utf8")
+      .split("\n")
+      .find((l) => l.startsWith("2. Scaffold it:"));
+    assert.ok(step2, "step 2 not found in CONTRIBUTING.md");
+    const walk = (d, rel = "") => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => {
+      const p = rel ? `${rel}/${e.name}` : e.name;
+      return e.isDirectory() ? walk(path.join(d, e.name), p) : [p];
+    });
+    for (const f of walk(dir)) {
+      assert.ok(step2.includes(`games/<game>/${f}`), `CONTRIBUTING.md step 2 is missing games/<game>/${f}`);
+    }
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
