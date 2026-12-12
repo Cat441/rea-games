@@ -250,3 +250,15 @@ test("CONTRIBUTING GIF step names Pillow and ffmpeg", () => {
   assert.match(gifLine, /Pillow/);
   assert.match(gifLine, /ffmpeg/);
 });
+
+test('every "reads a case" doc line says "without"', () => {
+  const files = ["README.md", "CONTRIBUTING.md", "DECISIONS.md", "skills/rea-games/SKILL.md"];
+  for (const file of files) {
+    const lines = read(file).split(/\r?\n/);
+    const matching = lines.filter((l) => l.includes("reads a case"));
+    assert.ok(matching.length > 0, `${file} should contain a "reads a case" line`);
+    for (const line of matching) {
+      assert.match(line, /\bwithout\b/, `${file} line should say "without": ${line}`);
+    }
+  }
+});

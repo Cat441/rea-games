@@ -73,7 +73,7 @@ GAME.md  (what the recording shows)  ──> your port, in any engine  ──> r
 
 1. **Record.** The original runs unmodified. Its clock and `Math.random` are replaced from outside, so a run can be repeated. Every random number it draws is saved (the *tape*), with the inputs and the game state after each step.
 2. **Spec.** `GAME.md` states the rules, the order of operations in a frame, the constants, the quirks (including the original's bugs) and what is not modelled.
-3. **Port.** Any program that reads a case on stdin and prints `{trace, tapeUsed}` is a port: JavaScript, Rust, Godot run headless, C#.
+3. **Port.** Any program that reads a case without `trace` on stdin and prints `{trace, tapeUsed}` is a port: JavaScript, Rust, Godot run headless, C#.
 4. **Verify.** Every recorded state must match exactly, and the port must use exactly the recorded random numbers. The first difference is printed with its path.
 
 What `verify all` prints at the end, from the CI run on `main` (Godot 4.4.1, cargo and the .NET SDK installed); the per-case `ok` lines above it are left out:
