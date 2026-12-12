@@ -58,8 +58,19 @@ test("a failing build is that port's failure, and the other ports and games stil
     const results = verifyGames(root, ["a", "b"], null, quiet);
     assert.deepEqual(results.map((r) => `${r.name}/${r.port}`), ["a/web", "a/broken", "a/last", "b/web"]);
     const broken = results.find((r) => r.port === "broken");
-    assert.equal(broken.error, "build of a/broken failed");
+    assert.equal(broken.error, "build of a/broken failed: node exited 1");
     for (const r of results.filter((r) => r !== broken)) assert.deepEqual([r.error, r.passed, r.cases], [undefined, 1, 1]);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a build killed by a signal names the signal (issue #362)", { skip: process.platform === "win32" && "Windows has no POSIX signals" }, () => {
+  const killed = { build: ["node", "-e", "process.kill(process.pid, 'SIGKILL')"] };
+  const root = makeRoot({ a: { killed } });
+  try {
+    const [r] = verifyGames(root, ["a"], null, quiet);
+    assert.equal(r.error, "build of a/killed failed: node was killed by SIGKILL");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -207,10 +218,10 @@ test("the log names the failure as it happens and ends with one line per port", 
   try {
     const lines = [];
     const results = verifyGames(root, ["a"], null, (l) => lines.push(l));
-    assert.ok(lines.includes("  FAIL build of a/broken failed"), lines.join("\n"));
+    assert.ok(lines.includes("  FAIL build of a/broken failed: node exited 1"), lines.join("\n"));
     assert.deepEqual(summaryLines(results), [
       "a / web     => 1/1 cases identical, 2 inputs, 2 recorded states",
-      "a / broken  => FAIL build of a/broken failed",
+      "a / broken  => FAIL build of a/broken failed: node exited 1",
       "a / wrong   => FAIL 0/1 cases identical, 0 inputs, 0 recorded states",
     ]);
   } finally {
