@@ -34,6 +34,11 @@ test("cruel-mines coverage reports the smallest and largest recorded boards", ()
   assert.deepEqual(smallest, { w: 2, h: 1 });
   assert.deepEqual(largest, { w: 30, h: 30 });
   for (const size of ["2x1", "7x1", "1x6"]) assert.ok(boardSizes.has(size), `missing edge board ${size}`);
+  const rangeText = `${boards} boards from ${smallest.w} x ${smallest.h} to ${largest.w} x ${largest.h}`;
+  for (const docPath of ["docs/STATUS.md", "games/cruel-mines/GAME.md"]) {
+    const text = fs.readFileSync(path.join(root, docPath), "utf8");
+    assert.ok(text.includes(rangeText), `${docPath} should mention "${rangeText}"`);
+  }
 });
 
 test("cruel-mines coverage picks boards by area and leaves the range empty with no new board", () => {
