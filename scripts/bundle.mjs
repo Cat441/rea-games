@@ -110,9 +110,8 @@ export function bundleAll(rootDir = root, { check = false } = {}) {
       console.error(msg.replace(/\r\n|\r|\n/g, "\\n"));
       built.add("docs/play/" + g + ".html");
       failed = true;
-      continue;
     }
-    const playEntry = Object.entries(meta.ports).find(([, p]) => "play" in p && p.play !== undefined);
+    const playEntry = Object.entries(meta.ports).find(([, p]) => p !== null && typeof p === "object" && !Array.isArray(p) && p.play !== undefined);
     if (!playEntry) continue;
     const [portName, port] = playEntry;
     const page = "docs/play/" + g + ".html";
